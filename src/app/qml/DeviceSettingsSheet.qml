@@ -76,6 +76,15 @@ SettingsSheet {
         delegate: LiveRow {}
     }
 
+    Connections {
+        target: DeviceManager
+
+        function onDetailsChanged() {
+            if (sheet.visible)
+                sheet.details = DeviceManager.phoneDetails(sheet.deviceId)
+        }
+    }
+
     CommandState {
         id: transportCommand
 
@@ -121,6 +130,7 @@ SettingsSheet {
 
         PictureSourceSetting {
             objectName: "phonePictureSource"
+            enabled: dexMode.chosen === 0
             path: "picture.source"
             scopeDevice: sheet.deviceId
             searched: false
@@ -133,6 +143,7 @@ SettingsSheet {
             property string pending
 
             objectName: "phoneTouchMethod"
+            enabled: dexMode.chosen === 0
             path: "touch.method"
             scopeDevice: sheet.deviceId
             searched: false
@@ -207,8 +218,20 @@ SettingsSheet {
     Column {
         Layout.fillWidth: true
 
+        VideoDisplaySetting {
+            id: dexMode
+
+            objectName: "phoneDexDisplayMode"
+            path: "video.dexDisplayId"
+            scopeDevice: sheet.deviceId
+            searched: false
+            dexGaming: true
+            displays: sheet.details.displays ?? []
+        }
+
         SliderSetting {
             objectName: "phoneMaxSize"
+            enabled: dexMode.chosen === 0
             path: "video.maxSize"
             scopeDevice: sheet.deviceId
             searched: false
@@ -223,6 +246,7 @@ SettingsSheet {
 
         FrameRateSetting {
             objectName: "phoneMaxFps"
+            enabled: dexMode.chosen === 0
             scopeDevice: sheet.deviceId
             searched: false
             description: ""
@@ -231,6 +255,7 @@ SettingsSheet {
 
         NumberSetting {
             objectName: "phoneBitrate"
+            enabled: dexMode.chosen === 0
             path: "video.bitrateKbps"
             scopeDevice: sheet.deviceId
             searched: false
@@ -264,6 +289,7 @@ SettingsSheet {
         }
 
         SoundPlaceSetting {
+            enabled: dexMode.chosen === 0
             scopeDevice: sheet.deviceId
             searched: false
             title: qsTr("Sound")

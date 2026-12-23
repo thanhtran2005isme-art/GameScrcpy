@@ -24,7 +24,7 @@ Item {
         property var touchMethod: null
 
         function reset() {
-            AppSettings.values = ({})
+            AppSettings.values = ({ "video.dexDisplayId": 0 })
             AppSettings.overrides = ({})
             AppSettings.deviceValues = ({})
             AppSettings.globalWrites = 0
@@ -33,6 +33,7 @@ Item {
             SettingsCatalog.query = ""
             SettingsCatalog.hits = ({})
             SettingsCatalog.entries = ({
+                "video.dexDisplayId": { title: "Display mode", description: "", defaultValue: 0, perDevice: true },
                 "touch.method": { title: "Touch method", description: "",
                                   choices: ["inject", "uhid", "aoa", "none"], defaultValue: "inject",
                                   perDevice: true }
@@ -63,6 +64,20 @@ Item {
             test.sheet.destroy()
             test.sheet = null
             test.touchMethod = null
+        }
+
+        function test_dexModeWritesOnlyTheSelectedPhone() {
+            test.sheet.details = ({ displays: [{ id: 0, width: 2208, height: 1768 },
+                                               { id: 2, width: 1920, height: 1080 }] })
+            const mode = findChild(test.sheet, "phoneDexDisplayMode")
+            verify(mode !== null)
+            tryVerify(() => mode.visible)
+            compare(mode.choices, [0, 2])
+            const select = findChild(mode, "dexDisplaySelect")
+            verify(select !== null)
+            select.activated(1)
+            compare(AppSettings.deviceValues["aid:1/video.dexDisplayId"], 2)
+            compare(AppSettings.globalWrites, 0)
         }
 
         function test_R12_thePhoneSheetConfirmsAoaLikeTheSettingsPage() {
