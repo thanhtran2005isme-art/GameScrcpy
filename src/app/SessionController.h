@@ -65,6 +65,11 @@ public:
     void setAppDisplayPhoneSize(const QSize& size) { m_appDisplayPhone = size; }
     void setAppDisplayWindowSize(const QSize& size) { m_appDisplayWindow = size; }
     [[nodiscard]] bool showsAppDisplay() const noexcept { return m_appDisplay; }
+    [[nodiscard]] bool dexGaming() const noexcept { return m_dexGaming; }
+    [[nodiscard]] std::uint32_t selectedDisplayId() const noexcept
+    {
+        return m_selectedDisplayId.load(std::memory_order_relaxed);
+    }
     [[nodiscard]] bool showsDesktop() const noexcept { return m_appDisplay && m_appPackage.isEmpty(); }
     void forceTouchBackend(std::optional<TouchBackend> backend) noexcept { m_forcedTouch = backend; }
     void setPictureSource(settings::PictureSource source) noexcept { m_pictureSource = source; }
@@ -112,7 +117,7 @@ public:
     [[nodiscard]] bool canSwitchToUhid() const noexcept
     {
         return (m_capabilities & protocol::Welcome::kUhid) != 0 && m_touchBackend != TouchBackend::Uhid &&
-               !showsAppDisplay() && !m_forcedTouch.has_value();
+               !showsAppDisplay() && selectedDisplayId() == 0 && !m_forcedTouch.has_value();
     }
 
     [[nodiscard]] session::SessionPhase phase() const noexcept { return m_phase; }
@@ -241,6 +246,8 @@ private:
     bool m_statusReports = false;
     QString m_appPackage;
     bool m_appDisplay = false;
+    bool m_dexGaming = false;
+    std::atomic<std::uint32_t> m_selectedDisplayId{0};
     QSize m_appDisplayPhone;
     QSize m_appDisplayWindow;
     bool m_launchPending = false;

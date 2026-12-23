@@ -4332,7 +4332,11 @@ void DeviceManager::openMirror(Row& row)
         return;
     }
     syncTouchRate(row);
-    const settings::Display display = m_settings.effective(row.deviceId.toStdString()).display;
+    const bool dexGaming = row.controller != nullptr && row.controller->dexGaming();
+    settings::Display display = m_settings.effective(row.deviceId.toStdString(), false).display;
+    if (dexGaming) {
+        display.lowLatency = true;
+    }
     qInfo("mirror window for %s: low-latency mode %s, sharpening %d%%", qUtf8Printable(row.name()),
           display.lowLatency ? "on, presenting without vertical sync" : "off", static_cast<int>(display.sharpness));
     const QString serial = row.serial;
@@ -4536,7 +4540,10 @@ void DeviceManager::openMirror(Row& row)
     if (!row.pictureNotice.isEmpty()) {
         row.mirror->showToast(std::exchange(row.pictureNotice, {}), QStringLiteral("info"));
     }
-    if (!placeInGrid(row)) {
+    if (dexGaming) {
+        row.mirror->show();
+        row.mirror->setFullScreen(true);
+    } else if (!placeInGrid(row)) {
         row.mirror->show();
         stepAside(*row.mirror);
     }
@@ -10969,10 +10976,11 @@ void DeviceManager::applyLiveSettingsNow()
     const settings::ConnectionMethod globalMethod = m_settings.effective({}).connections.method;
     for (std::size_t i = 0; i < m_rows.size(); ++i) {
         Row& row = m_rows[i];
-        const settings::Settings effective = m_settings.effective(row.deviceId.toStdString());
+        const settings::Settings effective = m_settings.effective(row.deviceId.toStdString(), false);
         syncTouchRate(row);
         if (row.controller != nullptr) {
-            row.controller->setVideoPriority(effective.video.priority);
+            row.controller->setVideoPriority(row.controller->dexGaming() ? settings::PicturePriority::Latency
+                                                                         : effective.video.priority);
             row.controller->setShowTouches(effective.display.showTouches);
             row.controller->setAudioDelay(std::chrono::milliseconds(effective.audio.delayMs));
         }
@@ -12107,7 +12115,7 @@ void DeviceManager::openAppDisplay(const Row& phone, const QString& package, con
         showLatencyTest(measured);
         rowChanged(index);
     });
-    controller->start(transport, m_settings.effective(deviceId));
+    controller->start(transport, m_settings.effective(deviceId, false));
 }
 
 void DeviceManager::appDisplayChanged(const QString& key, const session::SessionState& state)

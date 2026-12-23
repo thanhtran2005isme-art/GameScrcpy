@@ -8,6 +8,7 @@ SettingRow {
     id: row
 
     property var displays: []
+    property bool dexGaming: false
     readonly property int chosen: Number(value ?? 0)
     readonly property var choices: {
         const known = [0].concat(displays.map(display => Number(display.id)).filter(id => id !== 0))
@@ -16,8 +17,13 @@ SettingRow {
 
     function titleOf(id: int): string {
         if (id === 0)
-            return qsTr("Main display")
+            return dexGaming ? qsTr("Normal Mode") : qsTr("Main display")
         const found = displays.find(display => Number(display.id) === id) ?? null
+        if (dexGaming) {
+            return found === null ? qsTr("Samsung DeX Gaming · Display %1 (unavailable)").arg(id)
+                                  : qsTr("Samsung DeX Gaming · Display %1 · %2 × %3").arg(id)
+                                        .arg(Math.max(found.width, found.height)).arg(Math.min(found.width, found.height))
+        }
         if (found === null)
             return displays.length > 0 ? qsTr("Display %1 (not on this phone now)").arg(id) : qsTr("Display %1").arg(id)
         return qsTr("Display %1 · %2 × %3").arg(id).arg(Math.max(found.width, found.height))
@@ -29,7 +35,7 @@ SettingRow {
     Select {
         id: select
 
-        objectName: "videoDisplaySelect"
+        objectName: row.dexGaming ? "dexDisplaySelect" : "videoDisplaySelect"
         model: row.choices.map(id => row.titleOf(id))
         currentIndex: row.choices.indexOf(row.chosen)
         Accessible.name: select.displayText !== "" ? select.displayText : row.title

@@ -27977,6 +27977,18 @@
         <source>Supports %1</source>
         <translation>支持 %1</translation>
     </message>
+    <message>
+        <source>Display mode</source>
+        <translation>显示模式</translation>
+    </message>
+    <message>
+        <source>Select the active Samsung DeX desktop for the gaming preset. Start DeX on the phone first. Reconnect to apply.</source>
+        <translation>选择已启用的三星 DeX 桌面以应用游戏预设。请先在手机上启动 DeX，重新连接后生效。</translation>
+    </message>
+    <message>
+        <source>Samsung DeX gaming desktop display 1080p 60 fps</source>
+        <translation>三星 DeX 游戏 桌面 显示 1080p 60 帧</translation>
+    </message>
 </context>
 <context>
     <name>SettingsCatalog</name>
@@ -28814,6 +28826,14 @@
         <translation>
             <numerusform>%n 项单独设置</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Display mode</source>
+        <translation>显示模式</translation>
+    </message>
+    <message>
+        <source>Normal Mode keeps your existing settings. Samsung DeX Gaming: 1920 × 1080 limit · 60 FPS · 12 Mbps · H.264 · SDK input.</source>
+        <translation>普通模式保留现有设置。三星 DeX 游戏模式：1920 × 1080 上限 · 60 帧 · 12 Mbps · H.264 · SDK 输入。</translation>
     </message>
 </context>
 <context>
@@ -30889,6 +30909,18 @@
     <message>
         <source>Display %1 · %2 × %3</source>
         <translation>显示器 %1 · %2 × %3</translation>
+    </message>
+    <message>
+        <source>Normal Mode</source>
+        <translation>普通模式</translation>
+    </message>
+    <message>
+        <source>Samsung DeX Gaming · Display %1 (unavailable)</source>
+        <translation>三星 DeX 游戏模式 · 屏幕 %1（不可用）</translation>
+    </message>
+    <message>
+        <source>Samsung DeX Gaming · Display %1 · %2 × %3</source>
+        <translation>三星 DeX 游戏模式 · 屏幕 %1 · %2 × %3</translation>
     </message>
 </context>
 <context>

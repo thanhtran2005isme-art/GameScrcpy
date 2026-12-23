@@ -108,7 +108,7 @@ public:
     [[nodiscard]] settings::DeviceSettings device(const std::string& id) const;
     [[nodiscard]] const std::map<std::string, settings::DeviceSettings, std::less<>>& devices() const;
     bool setDevice(const std::string& id, const settings::DeviceSettings& device);
-    [[nodiscard]] settings::Settings effective(const std::string& id) const;
+    [[nodiscard]] settings::Settings effective(const std::string& id, bool mirrorPreset = true) const;
     [[nodiscard]] bool autoMirrorOnUsb() const;
     [[nodiscard]] bool autoConnectLast() const;
     [[nodiscard]] QVariantMap autostartState() const;

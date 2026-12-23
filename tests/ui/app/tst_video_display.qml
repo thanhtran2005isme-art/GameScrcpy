@@ -32,6 +32,7 @@ Item {
             SettingsCatalog.hits = ({})
             SettingsCatalog.entries = ({
                 "video.displayId": test.entry("Display"),
+                "video.dexDisplayId": test.entry("Display mode"),
                 "video.cropX": test.entry("Crop left edge"),
                 "video.cropY": test.entry("Crop top edge"),
                 "video.cropWidth": test.entry("Cropped width"),
@@ -78,6 +79,30 @@ Item {
             select.activated(1)
 
             compare(AppSettings.deviceValues["aid:1/video.displayId"], 2)
+        }
+
+        function test_dexModeSelectsAnExplicitDisplayAndCanReturnToNormal() {
+            const select = findChild(test.page, "dexDisplaySelect")
+            verify(select !== null)
+            compare(select.model, ["Normal Mode", "Samsung DeX Gaming · Display 2 · 1920 × 1080"])
+            compare(select.currentIndex, 0)
+            select.activated(1)
+            compare(AppSettings.deviceValues["aid:1/video.dexDisplayId"], 2)
+            verify(AppSettings.deviceValues["aid:1/video.displayId"] === undefined)
+
+            AppSettings.overrides = ({ "aid:1": { "video.dexDisplayId": 2 } })
+            compare(select.currentIndex, 1)
+            select.activated(0)
+            compare(AppSettings.deviceValues["aid:1/video.dexDisplayId"], 0)
+        }
+
+        function test_dexModeDoesNotSilentlyFallBackToMainDisplay() {
+            AppSettings.overrides = ({ "aid:1": { "video.dexDisplayId": 27 } })
+            const select = findChild(test.page, "dexDisplaySelect")
+            verify(select !== null)
+            compare(select.model, ["Normal Mode", "Samsung DeX Gaming · Display 2 · 1920 × 1080",
+                                   "Samsung DeX Gaming · Display 27 (unavailable)"])
+            compare(select.currentIndex, 2)
         }
 
         function test_R12_aChosenDisplayThatIsGoneStaysListedAndSaysSo() {
