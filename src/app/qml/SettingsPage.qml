@@ -16,6 +16,7 @@ Item {
     property string current: "video"
     property var phone: ({})
     property string videoProblem
+    readonly property bool dexGaming: SettingsCatalog.device !== "" && Number(settingOf("video.dexDisplayId") ?? 0) > 0
     property bool searchOpen: false
     property string shortcutQuery
     property bool shortcutAssignedOnly
@@ -615,8 +616,25 @@ Item {
                 }
 
                 SettingCard {
+                    objectName: "dexGamingCard"
+                    title: qsTr("Display mode")
+                    iconName: "monitor"
+                    tone: "teal"
+                    built: SettingsCatalog.device !== "" && SettingsCatalog.entries["video.dexDisplayId"] !== undefined
+
+                    VideoDisplaySetting {
+                        objectName: "dexDisplayMode"
+                        path: "video.dexDisplayId"
+                        dexGaming: true
+                        displays: page.phone.displays ?? []
+                        fact: qsTr("Normal Mode keeps your existing settings. Samsung DeX Gaming: 1920 × 1080 limit · 60 FPS · 12 Mbps · H.264 · SDK input.")
+                    }
+                }
+
+                SettingCard {
                     title: qsTr("Quality")
                     iconName: "monitor"
+                    enabled: !page.dexGaming
                     tone: "orange"
                     note: DeviceManager.mirroringCount > 0
                           ? qsTr("Changes take effect from the next connection.") : ""
@@ -666,6 +684,7 @@ Item {
                 SettingCard {
                     title: qsTr("Encoding")
                     iconName: "chip"
+                    enabled: !page.dexGaming
                     tone: "azure"
 
                     SelectSetting {
@@ -682,6 +701,7 @@ Item {
 
                 SettingCard {
                     objectName: "videoSourceCard"
+                    enabled: !page.dexGaming
                     title: qsTr("Picture area")
                     iconName: "crop"
                     tone: "teal"

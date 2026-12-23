@@ -35,6 +35,44 @@ TEST_CASE("unchanged settings are written as their format and version alone")
     CHECK(save(Settings{}) == "{\n  \"format\": \"gamescrcpy.settings\",\n  \"version\": 1\n}\n");
 }
 
+TEST_CASE("DeX gaming overrides only the effective mirror settings and preserves the normal configuration")
+{
+    Settings normal;
+    normal.video.maxFps = 90;
+    normal.video.codec = Codec::H265;
+    normal.video.bitrateKbps = 8000;
+    normal.video.cropWidth = 640;
+    normal.touch.method = TouchMethod::Aoa;
+    normal.touch.extension = "example";
+    normal.picture.source = PictureSource::Capture;
+    Settings unchanged = normal;
+    applyDexGamingPreset(unchanged);
+    CHECK(unchanged == normal);
+
+    DeviceSettings device;
+    REQUIRE(setOverride(device, "video.dexDisplayId", Value(std::int64_t{27})));
+    Settings dex = effectiveSettings(normal, device);
+    applyDexGamingPreset(dex);
+    CHECK(dex.video.displayId == 27);
+    CHECK(dex.video.maxSize == 1920);
+    CHECK(dex.video.maxFps == 60);
+    CHECK(dex.video.codec == Codec::H264);
+    CHECK(dex.video.encoder == "c2.qti.avc.encoder");
+    CHECK(dex.video.bitrateKbps == 12000);
+    CHECK(dex.video.priority == PicturePriority::Latency);
+    CHECK(dex.video.cropWidth == 0);
+    CHECK_FALSE(dex.audio.enabled);
+    CHECK(dex.touch.method == TouchMethod::Inject);
+    CHECK(dex.touch.extension.empty());
+    CHECK(dex.picture.source == PictureSource::Phone);
+    CHECK(dex.display.lowLatency);
+    REQUIRE(setOverride(device, "video.dexDisplayId", Value(std::int64_t{0})));
+    Settings restored = effectiveSettings(normal, device);
+    applyDexGamingPreset(restored);
+    CHECK(restored == normal);
+    CHECK(normal.video.codec == Codec::H265);
+}
+
 TEST_CASE("changed settings survive a save and a load, and only they are written")
 {
     Settings settings;

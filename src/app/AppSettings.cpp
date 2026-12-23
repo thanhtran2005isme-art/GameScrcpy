@@ -685,18 +685,21 @@ const std::map<std::string, settings::DeviceSettings, std::less<>>& AppSettings:
     return m_devices.document().byId;
 }
 
-settings::Settings AppSettings::effective(const std::string& id) const
+settings::Settings AppSettings::effective(const std::string& id, bool mirrorPreset) const
 {
     if (id.empty()) {
         return m_file.document();
     }
     std::vector<settings::RejectedOverride> rejected;
-    const settings::Settings made = settings::effectiveSettings(m_file.document(), device(id), &rejected);
+    settings::Settings made = settings::effectiveSettings(m_file.document(), device(id), &rejected);
     for (const settings::RejectedOverride& each : rejected) {
         if (m_reportedOverrides.insert(id + '\n' + each.path).second) {
             log::warning("settings", "device {}: the override {} is ignored: {}", id, each.path,
                          rejectedName(each.why));
         }
+    }
+    if (mirrorPreset) {
+        settings::applyDexGamingPreset(made);
     }
     return made;
 }

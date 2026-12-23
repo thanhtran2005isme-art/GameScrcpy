@@ -133,6 +133,9 @@ public:
         if (!m_attached) {
             return;
         }
+        if (m_controller.selectedDisplayId() != 0) {
+            m_controller.m_channel->setInputAllowed(false);
+        }
         m_controller.m_snapshots->forget();
         m_previous = media::VideoFrame();
         m_sampler.reset();
@@ -174,6 +177,10 @@ public:
                 extension->setVideo(packet.header.session, info->rotation, crop);
             }
             m_controller.m_channel->setVideo(packet.header.session, info->frameWidth, info->frameHeight);
+            if (m_controller.selectedDisplayId() != 0) {
+                m_controller.m_channel->setInputAllowed(m_secondaryInputAllowed &&
+                    info->displayId == m_controller.selectedDisplayId());
+            }
             const int displayLong = std::max(info->displayWidth, info->displayHeight);
             m_frameScale = displayLong > 0
                                ? static_cast<double>(std::max(info->frameWidth, info->frameHeight)) / displayLong
@@ -395,9 +402,19 @@ public:
                 controller->noteTouch(phone);
             }, Qt::QueuedConnection);
         }
+        const std::uint32_t selectedId = m_controller.selectedDisplayId();
+        m_secondaryInputAllowed = (welcome.capabilities & protocol::Welcome::kInput) != 0;
+        if (selectedId != 0) {
+            m_controller.m_channel->setInputAllowed(false);
+        }
         if (!welcome.displays.empty()) {
-            m_controller.m_channel->setRefreshHz(welcome.displays.front().refreshMilliHz / 1000.0);
-            m_densityDpi.store(welcome.displays.front().densityDpi, std::memory_order_relaxed);
+            const auto selected = std::ranges::find_if(welcome.displays, [selectedId](const auto& display) {
+                return display.displayId == selectedId;
+            });
+            if (selected != welcome.displays.end()) {
+                m_controller.m_channel->setRefreshHz(selected->refreshMilliHz / 1000.0);
+                m_densityDpi.store(selected->densityDpi, std::memory_order_relaxed);
+            }
             describe(welcome.displays.front());
         }
         QVariantList displays;
@@ -435,7 +452,9 @@ public:
                 return;
             }
             controller->m_capabilities = capabilities;
-            controller->m_channel->setInputAllowed((capabilities & protocol::Welcome::kInput) != 0);
+            if (controller->selectedDisplayId() == 0) {
+                controller->m_channel->setInputAllowed((capabilities & protocol::Welcome::kInput) != 0);
+            }
             controller->updatePadLink();
             controller->m_clipboardShared =
                 (capabilities & protocol::Welcome::kClipboard) != 0 && !controller->showsAppDisplay();
@@ -460,12 +479,16 @@ public:
             return;
         }
         if (const auto* display = std::get_if<protocol::DisplayChanged>(&message)) {
-            if (display->display.displayId != 0 || m_controller.showsAppDisplay()) {
+            if (m_controller.showsAppDisplay()) {
                 return;
             }
-            m_controller.m_channel->setRefreshHz(display->display.refreshMilliHz / 1000.0);
-            m_densityDpi.store(display->display.densityDpi, std::memory_order_relaxed);
-            describe(display->display);
+            if (display->display.displayId == m_controller.selectedDisplayId()) {
+                m_controller.m_channel->setRefreshHz(display->display.refreshMilliHz / 1000.0);
+                m_densityDpi.store(display->display.densityDpi, std::memory_order_relaxed);
+            }
+            if (display->display.displayId == 0) {
+                describe(display->display);
+            }
             return;
         }
         if (const auto* clip = std::get_if<protocol::ClipboardChanged>(&message)) {
@@ -775,6 +798,7 @@ private:
     std::recursive_mutex m_gate;
     std::atomic<std::uint64_t> m_generation{0};
     bool m_attached = true;
+    bool m_secondaryInputAllowed = false;
     std::unique_ptr<media::VideoDecoder> m_decoder;
     std::unique_ptr<media::Thumbnailer> m_thumbnailer;
     std::unique_ptr<media::LumaSampler> m_sampler;
@@ -1283,6 +1307,9 @@ void SessionController::start(session::TransportChoice transport, const settings
     m_restartTransport.reset();
     m_restartSettings.reset();
     releaseSession();
+    m_dexGaming = !showsAppDisplay() && settings.video.dexDisplayId > 0;
+    m_selectedDisplayId.store(showsAppDisplay() ? 0U : static_cast<std::uint32_t>(std::max(settings.video.displayId, 0)),
+                              std::memory_order_relaxed);
     m_pictureArrived.store(false, std::memory_order_relaxed);
     m_screenOff = false;
     m_phoneAwake = true;
@@ -1404,6 +1431,9 @@ void SessionController::start(session::TransportChoice transport, const settings
     m_channel->setTouchRateHz(settings.touch.rateHz);
     m_channel->setInputAllowed(false);
     m_touchBackend = touchBackendOf(backendOf(settings.touch.method), m_forcedTouch);
+    if (m_dexGaming || (selectedDisplayId() != 0 && m_touchBackend != TouchBackend::None)) {
+        m_touchBackend = TouchBackend::Injection;
+    }
     m_touchNoted = false;
     m_touchMissing = false;
     m_aoaLost = false;
@@ -1411,7 +1441,8 @@ void SessionController::start(session::TransportChoice transport, const settings
     m_extensionTouchTitle.clear();
     m_extensionTouchProblem.clear();
     ControlSink* extension = nullptr;
-    if (!settings.touch.extension.empty() && !m_forcedTouch.has_value() && !showsAppDisplay()) {
+    if (!settings.touch.extension.empty() && !m_forcedTouch.has_value() && !showsAppDisplay() &&
+        selectedDisplayId() == 0) {
         m_touchBackend = TouchBackend::Injection;
         extension = extensionSink(settings.touch.extension);
     }
@@ -1509,7 +1540,7 @@ bool SessionController::startApp(const QString& package, bool forceStop)
     protocol::StartApp start;
     start.package = package.toStdString();
     start.forceStop = forceStop;
-    start.onVideoDisplay = showsAppDisplay();
+    start.onVideoDisplay = showsAppDisplay() || selectedDisplayId() != 0;
     return m_session->send(start);
 }
 
@@ -1777,7 +1808,7 @@ void SessionController::setAudioTap(media::AudioTap tap)
 
 void SessionController::pressKey(std::uint32_t keycode)
 {
-    if (!m_session || watchOnly()) {
+    if (!m_session || watchOnly() || (selectedDisplayId() != 0 && !m_channel->inputAllowed())) {
         return;
     }
     protocol::Key key;

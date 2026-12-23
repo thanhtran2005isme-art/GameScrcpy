@@ -1,0 +1,90 @@
+name: DeX Gaming Windows build
+
+on:
+  push:
+    branches: [feature/dex-gaming-1080p60]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dex-gaming-windows
+  cancel-in-progress: true
+
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    env:
+      QSG_RHI_PREFER_SOFTWARE_RENDERER: "1"
+      GS_FORCE_WARP: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.1"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtshadertools qttasktree
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@8e4ea786f8a4f9dc578516738a137dec80a0362c
+          cache: true
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build Android server and companion
+        working-directory: android
+        shell: pwsh
+        run: |
+          .\gradlew.bat :server:assembleRelease :companion:assembleDebug :server:writeInteropArguments --console=plain
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure and build Windows release
+        shell: pwsh
+        run: |
+          $env:GS_QT_DIR = $env:QT_ROOT_DIR
+          cmake --preset msvc-release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build --preset msvc-release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run tests
+        shell: pwsh
+        run: ctest --preset msvc-release --output-on-failure
+
+      - name: QML lint (zero warnings)
+        shell: pwsh
+        run: |
+          $out = cmake --build --preset msvc-release --target all_qmllint 2>&1
+          $out
+          if ($LASTEXITCODE -ne 0 -or ($out | Select-String -Pattern '^(Warning|Error):')) { exit 1 }
+
+      - name: Package portable release
+        shell: pwsh
+        run: |
+          .\tools\package.ps1 -NoSetup
+          $zip = @(Get-ChildItem -LiteralPath dist -Filter 'GameScrcpy-*-portable.zip')
+          if ($zip.Count -ne 1) { throw 'Expected exactly one portable package' }
+          Move-Item -LiteralPath $zip[0].FullName -Destination 'dist\GameScrcpy-DeX-Gaming-win64.zip'
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameScrcpy-DeX-Gaming-win64
+          path: dist/GameScrcpy-DeX-Gaming-win64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

@@ -269,6 +269,7 @@ struct Video {
     std::int32_t bitrateKbps = 8000;
     PicturePriority priority = PicturePriority::Balanced;
     std::int32_t displayId = 0;
+    std::int32_t dexDisplayId = 0;
     std::int32_t cropX = 0;
     std::int32_t cropY = 0;
     std::int32_t cropWidth = 0;
@@ -314,6 +315,11 @@ struct Video {
                   {.title = GS_TRANSLATE_NOOP("Settings", "Display"),
                    .description = GS_TRANSLATE_NOOP("Settings", "Touches and keys go to this display too."),
                    .keywords = GS_TRANSLATE_NOOP("Settings", "display screen monitor second external dex desktop"),
+                   .scope = Scope::Device});
+        v.integer("dexDisplayId", m.dexDisplayId, 0, 0xFFFF,
+                  {.title = GS_TRANSLATE_NOOP("Settings", "Display mode"),
+                   .description = GS_TRANSLATE_NOOP("Settings", "Select the active Samsung DeX desktop for the gaming preset. Start DeX on the phone first. Reconnect to apply."),
+                   .keywords = GS_TRANSLATE_NOOP("Settings", "Samsung DeX gaming desktop display 1080p 60 fps"),
                    .scope = Scope::Device});
         v.integer("cropX", m.cropX, 0, 0xFFFF,
                   {.title = GS_TRANSLATE_NOOP("Settings", "Crop left edge"),
@@ -1406,6 +1412,29 @@ struct Settings {
 
     friend bool operator==(const Settings&, const Settings&) = default;
 };
+
+inline void applyDexGamingPreset(Settings& settings)
+{
+    if (settings.video.dexDisplayId == 0) {
+        return;
+    }
+    settings.video.displayId = settings.video.dexDisplayId;
+    settings.video.maxSize = 1920;
+    settings.video.maxFps = 60;
+    settings.video.codec = Codec::H264;
+    settings.video.encoder = "c2.qti.avc.encoder";
+    settings.video.bitrateKbps = 12000;
+    settings.video.priority = PicturePriority::Latency;
+    settings.video.cropX = 0;
+    settings.video.cropY = 0;
+    settings.video.cropWidth = 0;
+    settings.video.cropHeight = 0;
+    settings.audio.enabled = false;
+    settings.touch.method = TouchMethod::Inject;
+    settings.touch.extension.clear();
+    settings.picture.source = PictureSource::Phone;
+    settings.display.lowLatency = true;
+}
 
 enum class Kind : std::uint8_t { Choice, Integer, Boolean, Text };
 
