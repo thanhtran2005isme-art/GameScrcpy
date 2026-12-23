@@ -240,9 +240,14 @@ TEST_CASE("ADR-0112: the language setting keeps system, zh_CN and en, takes a pa
         int changes = 0;
         QObject::connect(&settings, &AppSettings::languageChanged, &settings, [&changes] { ++changes; });
         system = settings.interfaceLanguage();
-        CHECK((system == QStringLiteral("en") || system == QStringLiteral("zh_CN")));
+        CHECK((system == QStringLiteral("en") || system == QStringLiteral("zh_CN") ||
+               system == QStringLiteral("vi")));
 
         CHECK_FALSE(settings.setValue(kLanguage, kJapanese));
+        REQUIRE(settings.setValue(kLanguage, QStringLiteral("vi")));
+        CHECK(settings.interfaceLanguage() == QStringLiteral("vi"));
+        REQUIRE(settings.setValue(kLanguage, QStringLiteral("system")));
+        changes = 0;
         CHECK_FALSE(settings.setValue(kLanguage, QStringLiteral("Japanese")));
         CHECK(settings.language() == QStringLiteral("system"));
         settings.setLanguagePacks({kJapanese});

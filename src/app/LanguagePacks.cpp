@@ -47,6 +47,9 @@ std::vector<LanguagePack> extensionLanguagePacks(const ExtensionHost& host, cons
         const ext::Manifest& manifest = *extension.manifest;
         for (const ext::LocaleContribution& locale : manifest.contributes.locales) {
             const QString tag = toQString(locale.locale);
+            if (tag == QStringLiteral("vi")) {
+                continue;
+            }
             if (std::ranges::any_of(packs, [&tag](const LanguagePack& pack) { return pack.locale == tag; })) {
                 continue;
             }

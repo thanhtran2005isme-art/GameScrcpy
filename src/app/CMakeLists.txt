@@ -730,7 +730,7 @@ target_compile_definitions(GameScrcpy PRIVATE GS_BUILD_CONFIG="$<CONFIG>")
 gs_apply_compiler_policy(GameScrcpy)
 
 qt_add_translations(GameScrcpy
-    TS_FILES i18n/gamescrcpy_zh_CN.ts
+    TS_FILES i18n/gamescrcpy_zh_CN.ts i18n/gamescrcpy_vi.ts
     PLURALS_TS_FILE i18n/gamescrcpy_en.ts
     SOURCES "${PROJECT_SOURCE_DIR}/sdk/i18n/api-texts.js"
             "${PROJECT_SOURCE_DIR}/src/bp/src/RuleTexts.cpp"

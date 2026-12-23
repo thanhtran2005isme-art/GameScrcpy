@@ -1721,7 +1721,7 @@ Item {
                     tone: "teal"
 
                     LanguageSetting {
-                        labels: ({ system: qsTr("Follow Windows"), zh_CN: "简体中文", en: "English" })
+                        labels: ({ system: qsTr("Follow Windows"), zh_CN: "简体中文", en: "English", vi: "Tiếng Việt" })
                     }
                 }
             }

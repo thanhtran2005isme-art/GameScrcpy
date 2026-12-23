@@ -596,6 +596,9 @@ QString AppSettings::interfaceLanguage() const
         if (spoken == QLocale::Chinese) {
             return QStringLiteral("zh_CN");
         }
+        if (spoken == QLocale::Vietnamese) {
+            return QStringLiteral("vi");
+        }
         if (spoken == QLocale::English) {
             return QStringLiteral("en");
         }

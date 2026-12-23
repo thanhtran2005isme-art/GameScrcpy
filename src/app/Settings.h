@@ -47,7 +47,7 @@ struct Facets {
 inline constexpr std::string_view kFormat = "gamescrcpy.settings";
 inline constexpr int kVersion = 1;
 
-inline constexpr std::array<std::string_view, 3> kLanguageNames{"system", "zh_CN", "en"};
+inline constexpr std::array<std::string_view, 4> kLanguageNames{"system", "zh_CN", "en", "vi"};
 
 enum class ConnectionMethod : std::uint8_t { AdbTunnel, WifiDirect, Auto };
 inline constexpr std::array<std::string_view, 3> kConnectionMethodNames{"adbTunnel", "wifiDirect", "auto"};
